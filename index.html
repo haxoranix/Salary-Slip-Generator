@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Salary Slip Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNa5c8ic6+dX7YFdu61/KMmmZ21QjbdSS/MDN6Y8uDPn0TQ3eX6PohFSk36AT/jk3d3SfJQ+p4CX1i8MQx+9g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #172033;
+      --muted: #697386;
+      --line: #e7ebf2;
+      --accent: #4f46e5;
+      --accent-2: #06b6d4;
+      --soft: #f8fafc;
+      --success: #0f766e;
+      --danger: #b91c1c;
+      --shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(79, 70, 229, 0.14), transparent 32rem),
+        radial-gradient(circle at top right, rgba(6, 182, 212, 0.15), transparent 28rem),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .panel, .preview-wrap {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .panel {
+      padding: 22px;
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: -0.03em;
+    }
+
+    .pill {
+      font-size: 12px;
+      color: #4338ca;
+      background: #eef2ff;
+      border: 1px solid #dfe3ff;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .section {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      margin-top: 18px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      font-weight: 800;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #384154;
+      font-weight: 700;
+      margin: 10px 0 7px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #d9e0ec;
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px 13px;
+      font: inherit;
+      color: var(--ink);
+      outline: none;
+      transition: 0.16s ease;
+    }
+
+    textarea { resize: vertical; min-height: 72px; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .file-box {
+      border: 1.5px dashed #b8c3d8;
+      background: #f8fafc;
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .logo-tools {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .row-line {
+      display: grid;
+      grid-template-columns: 1fr 120px 38px;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .icon-btn, button {
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 800;
+      font: inherit;
+      transition: 0.16s ease;
+    }
+
+    .icon-btn {
+      height: 42px;
+      background: #fff1f2;
+      color: var(--danger);
+      border: 1px solid #ffe4e6;
+    }
+
+    .icon-btn:hover { transform: translateY(-1px); background: #ffe4e6; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .primary, .secondary, .ghost, .mini {
+      padding: 12px 14px;
+    }
+
+    .primary {
+      color: white;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      box-shadow: 0 12px 24px rgba(79, 70, 229, 0.22);
+    }
+
+    .secondary {
+      color: white;
+      background: linear-gradient(135deg, #0891b2, var(--accent-2));
+      box-shadow: 0 12px 24px rgba(6, 182, 212, 0.2);
+    }
+
+    .ghost, .mini {
+      color: #334155;
+      background: #fff;
+      border: 1px solid #d9e0ec;
+    }
+
+    .mini { height: 42px; padding: 0 12px; white-space: nowrap; }
+
+    button:hover { transform: translateY(-1px); filter: brightness(0.99); }
+    button:active { transform: translateY(0); }
+
+    .note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+      margin: 14px 0 0;
+    }
+
+    .preview-wrap {
+      padding: 28px;
+      overflow: auto;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .toolbar h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .slip {
+      width: 900px;
+      min-height: 1120px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.12);
+      border: 1px solid #eef2f7;
+    }
+
+    .slip-top {
+      padding: 36px 42px 30px;
+      background:
+        linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(6, 182, 212, 0.88)),
+        linear-gradient(135deg, #4f46e5, #06b6d4);
+      color: white;
+      position: relative;
+    }
+
+    .slip-top:after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -70px;
+      top: -90px;
+      background: rgba(255,255,255,0.16);
+      border-radius: 50%;
+    }
+
+    .company-head {
+      display: grid;
+      grid-template-columns: 84px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo {
+      width: 84px;
+      height: 84px;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: -0.05em;
+    }
+
+    .logo img { width: 100%; height: 100%; object-fit: contain; padding: 8px; background: white; }
+
+    .company h3 {
+      margin: 0 0 5px;
+      font-size: 29px;
+      letter-spacing: -0.04em;
+    }
+
+    .company p, .period p {
+      margin: 3px 0;
+      color: rgba(255,255,255,0.82);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .period {
+      text-align: right;
+      position: relative;
+      z-index: 1;
+    }
+
+    .period strong {
+      display: block;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 8px;
+    }
+
+    .period span {
+      display: block;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .slip-body { padding: 34px 42px 40px; }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+
+    .summary-card {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .summary-card small {
+      display: block;
+      color: var(--muted);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+
+    .summary-card b {
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+
+    .employee-box {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 26px;
+    }
+
+    .box-title {
+      padding: 14px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+
+    .employee-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0;
+    }
+
+    .info-item {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--line);
+      min-height: 62px;
+    }
+
+    .info-item:nth-child(odd) { border-right: 1px solid var(--line); }
+    .info-item:nth-last-child(-n+2) { border-bottom: 0; }
+
+    .info-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .info-item span { font-weight: 750; }
+
+    .pay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .pay-table {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      padding: 14px 16px;
+    }
+
+    td {
+      padding: 13px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    td:last-child, th:last-child { text-align: right; }
+
+    tfoot td {
+      background: #fbfdff;
+      font-weight: 900;
+      font-size: 15px;
+    }
+
+    .net-box {
+      background: linear-gradient(135deg, #111827, #263146);
+      color: white;
+      border-radius: 24px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    .net-box small {
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: rgba(255,255,255,0.62);
+      font-size: 12px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .net-box b {
+      font-size: 42px;
+      letter-spacing: -0.06em;
+      line-height: 1;
+    }
+
+    .net-box p {
+      margin: 8px 0 0;
+      color: rgba(255,255,255,0.72);
+      font-size: 13px;
+    }
+
+    .signature {
+      text-align: right;
+      color: rgba(255,255,255,0.72);
+      font-size: 13px;
+    }
+
+    .sig-line {
+      width: 170px;
+      height: 1px;
+      background: rgba(255,255,255,0.4);
+      margin: 34px 0 8px auto;
+    }
+
+    .foot {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+      align-items: start;
+    }
+
+    .badge {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      background: #ecfeff;
+      color: #155e75;
+      border: 1px solid #cffafe;
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      padding: 13px 16px;
+      background: #111827;
+      color: #fff;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: 0.18s ease;
+      z-index: 10;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      .panel { position: static; max-height: none; }
+      .preview-wrap { padding: 18px; }
+    }
+
+    @media (max-width: 760px) {
+      .app { padding: 14px; }
+      .grid-2, .actions { grid-template-columns: 1fr; }
+      .row-line { grid-template-columns: 1fr 110px 38px; }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .slip { width: 900px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .panel, .toolbar { display: none; }
+      .app, .preview-wrap { display: block; padding: 0; margin: 0; box-shadow: none; border: 0; background: #fff; }
+      .slip { box-shadow: none; border-radius: 0; width: 100%; min-height: 100vh; border: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel">
+      <div class="brand-row">
+        <h1>Salary Slip Generator</h1>
+        <span class="pill">Auto saves</span>
+      </div>
+
+      <div class="file-box">
+        <label for="logoInput">Brand logo</label>
+        <div class="logo-tools">
+          <input id="logoInput" type="file" accept="image/*" />
+          <button class="mini" type="button" id="removeLogo">Remove</button>
+        </div>
+        <p class="note">Your data and logo stay in this browser using local storage.</p>
+      </div>
+
+      <section class="section">
+        <p class="section-title">Company</p>
+        <label>Company name</label>
+        <input data-field="companyName" placeholder="Acme Technologies Pvt. Ltd." />
+        <label>Address</label>
+        <textarea data-field="companyAddress" placeholder="12 Innovation Park, Bengaluru, Karnataka"></textarea>
+        <div class="grid-2">
+          <div><label>Email</label><input data-field="companyEmail" placeholder="hr@company.com" /></div>
+          <div><label>Phone</label><input data-field="companyPhone" placeholder="+91 98765 43210" /></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-title">Employee</p>
+        <div class="grid-2">
+          <div><label>Employee name</label><input data-field="employeeName" placeholder="Aarav Sharma" /></div>
+          <div><label>Employee ID</label><input data-field="employeeId" placeholder="EMP-1024" /></div>
+          <div><label>Designation</label><input data-field="designation" placeholder="Product Designer" /></div>
+          <div><label>Department</label><input data-field="department" placeholder="Design" /></div>
+          <div><label>PAN / Tax ID</label><input data-field="taxId" placeholder="ABCDE1234F" /></div>
+          <div><label>Bank account</label><input data-field="bankAccount" placeholder="XXXX 1234" /></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-title">Pay period</p>
+        <div class="grid-2">
+          <div><label>Month</label><input data-field="month" placeholder="May 2026" /></div>
+          <div><label>Pay date</label><input data-field="payDate" type="date" /></div>
+          <div><label>Paid days</label><input data-field="paidDays" type="number" step="0.5" placeholder="31" /></div>
+          <div><label>Currency</label><input data-field="currency" placeholder="₹" maxlength="4" /></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-title">Earnings</p>
+        <div id="earningsRows"></div>
+        <button class="ghost" type="button" id="addEarning">Add earning</button>
+      </section>
+
+      <section class="section">
+        <p class="section-title">Deductions</p>
+        <div id="deductionsRows"></div>
+        <button class="ghost" type="button" id="addDeduction">Add deduction</button>
+      </section>
+
+      <div class="actions">
+        <button class="primary" type="button" id="downloadPng">Download PNG</button>
+        <button class="secondary" type="button" id="downloadJpg">Download JPG</button>
+        <button class="ghost" type="button" id="printSlip">Print</button>
+        <button class="ghost" type="button" id="resetAll">Reset</button>
+      </div>
+    </aside>
+
+    <section class="preview-wrap">
+      <div class="toolbar">
+        <div>
+          <h2>Live preview</h2>
+          <p class="note">The slip below is what will be exported as an image.</p>
+        </div>
+      </div>
+
+      <article class="slip" id="salarySlip">
+        <header class="slip-top">
+          <div class="company-head">
+            <div class="logo" id="logoPreview">SS</div>
+            <div class="company">
+              <h3 id="outCompanyName"></h3>
+              <p id="outCompanyAddress"></p>
+              <p><span id="outCompanyEmail"></span> <span id="companySeparator"></span> <span id="outCompanyPhone"></span></p>
+            </div>
+            <div class="period">
+              <strong>Salary Slip</strong>
+              <span id="outMonth"></span>
+              <p>Pay date: <span id="outPayDate"></span></p>
+            </div>
+          </div>
+        </header>
+
+        <div class="slip-body">
+          <section class="summary-cards">
+            <div class="summary-card"><small>Gross Pay</small><b id="grossPay"></b></div>
+            <div class="summary-card"><small>Deductions</small><b id="totalDeduction"></b></div>
+            <div class="summary-card"><small>Paid Days</small><b id="outPaidDays"></b></div>
+          </section>
+
+          <section class="employee-box">
+            <div class="box-title">Employee Details</div>
+            <div class="employee-grid">
+              <div class="info-item"><small>Name</small><span id="outEmployeeName"></span></div>
+              <div class="info-item"><small>Employee ID</small><span id="outEmployeeId"></span></div>
+              <div class="info-item"><small>Designation</small><span id="outDesignation"></span></div>
+              <div class="info-item"><small>Department</small><span id="outDepartment"></span></div>
+              <div class="info-item"><small>PAN / Tax ID</small><span id="outTaxId"></span></div>
+              <div class="info-item"><small>Bank Account</small><span id="outBankAccount"></span></div>
+            </div>
+          </section>
+
+          <section class="pay-grid">
+            <div class="pay-table">
+              <table>
+                <thead><tr><th>Earnings</th><th>Amount</th></tr></thead>
+                <tbody id="outEarnings"></tbody>
+                <tfoot><tr><td>Total Earnings</td><td id="outTotalEarnings"></td></tr></tfoot>
+              </table>
+            </div>
+            <div class="pay-table">
+              <table>
+                <thead><tr><th>Deductions</th><th>Amount</th></tr></thead>
+                <tbody id="outDeductions"></tbody>
+                <tfoot><tr><td>Total Deductions</td><td id="outTotalDeductions"></td></tr></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <section class="net-box">
+            <div>
+              <small>Net Salary Payable</small>
+              <b id="outNetPay"></b>
+              <p id="amountWords">Calculated automatically from your earnings and deductions.</p>
+            </div>
+            <div class="signature">
+              <div class="sig-line"></div>
+              Authorized Signature
+            </div>
+          </section>
+
+          <footer class="foot">
+            <p>This is a system-generated salary slip. It does not require a physical signature unless required by company policy.</p>
+            <span class="badge">Generated securely in browser</span>
+          </footer>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Saved</div>
+
+  <script>
+    const STORAGE_KEY = "modernSalarySlipGenerator.v1";
+
+    const defaultState = {
+      logo: "",
+      companyName: "Acme Technologies Pvt. Ltd.",
+      companyAddress: "12 Innovation Park, Bengaluru, Karnataka 560001",
+      companyEmail: "hr@acmetech.com",
+      companyPhone: "+91 98765 43210",
+      employeeName: "Aarav Sharma",
+      employeeId: "EMP-1024",
+      designation: "Product Designer",
+      department: "Design",
+      taxId: "ABCDE1234F",
+      bankAccount: "XXXX XXXX 1234",
+      month: "May 2026",
+      payDate: "2026-06-01",
+      paidDays: "31",
+      currency: "₹",
+      earnings: [
+        { name: "Basic Salary", amount: 65000 },
+        { name: "House Rent Allowance", amount: 26000 },
+        { name: "Special Allowance", amount: 14000 }
+      ],
+      deductions: [
+        { name: "Provident Fund", amount: 7800 },
+        { name: "Professional Tax", amount: 200 },
+        { name: "TDS", amount: 6500 }
+      ]
+    };
+
+    let state = loadState();
+    let saveTimer;
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => document.querySelectorAll(selector);
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? { ...defaultState, ...JSON.parse(saved) } : structuredClone(defaultState);
+      } catch (error) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => showToast("Saved locally"), 120);
+    }
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1400);
+    }
+
+    function money(value) {
+      const amount = Number(value || 0);
+      return `${state.currency || "₹"}${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value + "T00:00:00");
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function sanitize(value) {
+      return String(value ?? "").replace(/[&<>'"]/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+      }[char]));
+    }
+
+    function syncInputs() {
+      $$('[data-field]').forEach(input => {
+        input.value = state[input.dataset.field] ?? "";
+      });
+    }
+
+    function bindInputs() {
+      $$('[data-field]').forEach(input => {
+        input.addEventListener('input', () => {
+          state[input.dataset.field] = input.value;
+          render();
+          saveState();
+        });
+      });
+    }
+
+    function renderRows(type) {
+      const holder = type === "earnings" ? $("#earningsRows") : $("#deductionsRows");
+      holder.innerHTML = state[type].map((item, index) => `
+        <div class="row-line">
+          <input value="${sanitize(item.name)}" placeholder="Label" data-list="${type}" data-index="${index}" data-key="name" />
+          <input value="${Number(item.amount || 0)}" type="number" step="0.01" placeholder="0" data-list="${type}" data-index="${index}" data-key="amount" />
+          <button class="icon-btn" type="button" data-remove="${type}" data-index="${index}" aria-label="Remove row">×</button>
+        </div>
+      `).join("");
+    }
+
+    function bindRows() {
+      $$('[data-list]').forEach(input => {
+        input.addEventListener('input', () => {
+          const list = input.dataset.list;
+          const index = Number(input.dataset.index);
+          const key = input.dataset.key;
+          state[list][index][key] = key === "amount" ? Number(input.value || 0) : input.value;
+          render();
+          saveState();
+        });
+      });
+
+      $$('[data-remove]').forEach(button => {
+        button.addEventListener('click', () => {
+          const list = button.dataset.remove;
+          const index = Number(button.dataset.index);
+          state[list].splice(index, 1);
+          fullRender();
+          saveState();
+        });
+      });
+    }
+
+    function tableRows(items, emptyLabel) {
+      if (!items.length) return `<tr><td>${emptyLabel}</td><td>${money(0)}</td></tr>`;
+      return items.map(item => `<tr><td>${sanitize(item.name || "Untitled")}</td><td>${money(item.amount)}</td></tr>`).join("");
+    }
+
+    function render() {
+      const earningsTotal = state.earnings.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const deductionsTotal = state.deductions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const netPay = earningsTotal - deductionsTotal;
+
+      const outputMap = {
+        outCompanyName: state.companyName,
+        outCompanyAddress: state.companyAddress,
+        outCompanyEmail: state.companyEmail,
+        outCompanyPhone: state.companyPhone,
+        outMonth: state.month,
+        outPayDate: formatDate(state.payDate),
+        outPaidDays: state.paidDays || "0",
+        outEmployeeName: state.employeeName,
+        outEmployeeId: state.employeeId,
+        outDesignation: state.designation,
+        outDepartment: state.department,
+        outTaxId: state.taxId,
+        outBankAccount: state.bankAccount,
+        grossPay: money(earningsTotal),
+        totalDeduction: money(deductionsTotal),
+        outTotalEarnings: money(earningsTotal),
+        outTotalDeductions: money(deductionsTotal),
+        outNetPay: money(netPay)
+      };
+
+      Object.entries(outputMap).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value || "-";
+      });
+
+      $("#companySeparator").textContent = state.companyEmail && state.companyPhone ? "•" : "";
+      $("#outEarnings").innerHTML = tableRows(state.earnings, "No earnings");
+      $("#outDeductions").innerHTML = tableRows(state.deductions, "No deductions");
+      $("#amountWords").textContent = netPay >= 0 ? "Amount payable after all deductions." : "Deductions exceed total earnings.";
+
+      const logo = $("#logoPreview");
+      if (state.logo) {
+        logo.innerHTML = `<img src="${state.logo}" alt="Brand logo" />`;
+      } else {
+        const initials = (state.companyName || "SS").split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+        logo.textContent = initials || "SS";
+      }
+    }
+
+    function fullRender() {
+      syncInputs();
+      renderRows("earnings");
+      renderRows("deductions");
+      bindRows();
+      render();
+    }
+
+    function addItem(type) {
+      state[type].push({ name: type === "earnings" ? "New Earning" : "New Deduction", amount: 0 });
+      fullRender();
+      saveState();
+    }
+
+    function downloadSlip(format) {
+      const slip = $("#salarySlip");
+      const mime = format === "jpg" ? "image/jpeg" : "image/png";
+      const extension = format === "jpg" ? "jpg" : "png";
+
+      html2canvas(slip, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false
+      }).then(canvas => {
+        const link = document.createElement("a");
+        const employee = (state.employeeName || "employee").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+        const month = (state.month || "salary-slip").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+        link.download = `${employee || "employee"}-${month || "salary-slip"}.${extension}`;
+        link.href = canvas.toDataURL(mime, 0.95);
+        link.click();
+        showToast(`Downloaded ${extension.toUpperCase()}`);
+      }).catch(() => {
+        showToast("Download failed. Try opening this file in a browser.");
+      });
+    }
+
+    $("#logoInput").addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("Please choose an image file");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.logo = reader.result;
+        render();
+        saveState();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $("#removeLogo").addEventListener("click", () => {
+      state.logo = "";
+      $("#logoInput").value = "";
+      render();
+      saveState();
+    });
+
+    $("#addEarning").addEventListener("click", () => addItem("earnings"));
+    $("#addDeduction").addEventListener("click", () => addItem("deductions"));
+    $("#downloadPng").addEventListener("click", () => downloadSlip("png"));
+    $("#downloadJpg").addEventListener("click", () => downloadSlip("jpg"));
+    $("#printSlip").addEventListener("click", () => window.print());
+    $("#resetAll").addEventListener("click", () => {
+      const ok = confirm("Reset all salary slip data saved in this browser?");
+      if (!ok) return;
+      state = structuredClone(defaultState);
+      localStorage.removeItem(STORAGE_KEY);
+      fullRender();
+      showToast("Reset complete");
+    });
+
+    bindInputs();
+    fullRender();
+  </script>
+</body>
+</html>
