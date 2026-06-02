@@ -917,27 +917,57 @@
       saveState();
     }
 
-    function downloadSlip(format) {
+    async function downloadSlip(format) {
       const slip = $("#salarySlip");
       const mime = format === "jpg" ? "image/jpeg" : "image/png";
       const extension = format === "jpg" ? "jpg" : "png";
 
-      html2canvas(slip, {
-        scale: 2,
-        backgroundColor: "#ffffff",
-        useCORS: true,
-        logging: false
-      }).then(canvas => {
-        const link = document.createElement("a");
+      if (!window.html2canvas) {
+        showToast("Export library not loaded. Check your internet connection.");
+        return;
+      }
+
+      try {
+        showToast(`Preparing ${extension.toUpperCase()}...`);
+
+        const canvas = await html2canvas(slip, {
+          scale: Math.min(2, window.devicePixelRatio || 1),
+          backgroundColor: "#ffffff",
+          useCORS: true,
+          allowTaint: false,
+          logging: false,
+          scrollX: 0,
+          scrollY: -window.scrollY,
+          windowWidth: document.documentElement.scrollWidth,
+          windowHeight: document.documentElement.scrollHeight
+        });
+
         const employee = (state.employeeName || "employee").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
         const month = (state.month || "salary-slip").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
-        link.download = `${employee || "employee"}-${month || "salary-slip"}.${extension}`;
-        link.href = canvas.toDataURL(mime, 0.95);
-        link.click();
-        showToast(`Downloaded ${extension.toUpperCase()}`);
-      }).catch(() => {
-        showToast("Download failed. Try opening this file in a browser.");
-      });
+        const filename = `${employee || "employee"}-${month || "salary-slip"}.${extension}`;
+
+        canvas.toBlob(blob => {
+          if (!blob) {
+            showToast("Export failed. Try Print instead.");
+            return;
+          }
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          link.style.display = "none";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${extension.toUpperCase()}`);
+        }, mime, 0.95);
+      } catch (error) {
+        console.error(error);
+        showToast("Download failed. Open this page in Chrome or Edge and try again.");
+      }
     }
 
     $("#logoInput").addEventListener("change", event => {
