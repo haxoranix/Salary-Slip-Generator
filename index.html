@@ -4,7 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Minimal Salary Slip Generator</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNa5c8ic6+dX7YFdu61/KMmmZ21QjbdSS/MDN6Y8uDPn0TQ3eX6PohFSk36AT/jk3d3SfJQ+p4CX1i8MQx+9g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function ensureHtml2Canvas() {
+      if (window.html2canvas) return true;
+
+      const sources = [
+        "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+        "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+        "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"
+      ];
+
+      for (const src of sources) {
+        try {
+          await loadScript(src);
+          if (window.html2canvas) return true;
+        } catch (error) {
+          console.warn("Could not load html2canvas from:", src);
+        }
+      }
+
+      return false;
+    }
+  </script>
   <style>
     :root {
       --page-bg: #f5f7fb;
@@ -922,16 +954,17 @@
       const mime = format === "jpg" ? "image/jpeg" : "image/png";
       const extension = format === "jpg" ? "jpg" : "png";
 
-      if (!window.html2canvas) {
-        showToast("Export library not loaded. Check your internet connection.");
+      showToast(`Preparing ${extension.toUpperCase()}...`);
+
+      const libraryReady = await ensureHtml2Canvas();
+      if (!libraryReady) {
+        showToast("Export library not loaded. Connect to internet, then refresh.");
         return;
       }
 
       try {
-        showToast(`Preparing ${extension.toUpperCase()}...`);
-
-        const canvas = await html2canvas(slip, {
-          scale: Math.min(2, window.devicePixelRatio || 1),
+        const canvas = await window.html2canvas(slip, {
+          scale: Math.max(2, window.devicePixelRatio || 1),
           backgroundColor: "#ffffff",
           useCORS: true,
           allowTaint: false,
@@ -960,13 +993,13 @@
           document.body.appendChild(link);
           link.click();
           link.remove();
-
           setTimeout(() => URL.revokeObjectURL(url), 1000);
+
           showToast(`Downloaded ${extension.toUpperCase()}`);
         }, mime, 0.95);
       } catch (error) {
         console.error(error);
-        showToast("Download failed. Open this page in Chrome or Edge and try again.");
+        showToast("Download failed. Try Chrome or Edge.");
       }
     }
 
